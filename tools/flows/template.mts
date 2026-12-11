@@ -79,6 +79,8 @@ import 'screens/details_screen.dart';
 /// - The site runs flows on the web: pick packages that support web
 ///   (check "Platform" on pub.dev) and add them with \`flutter pub add\`.
 /// - Keep the class name: the flow list finds the flow by it.
+/// - Hot reload without building the website: \`cd apps/runtime &&
+///   flutter run\`, save, then press r in that terminal.
 class ${cls} extends StatelessWidget {
   const ${cls}({super.key});
 
@@ -96,8 +98,13 @@ class ${cls} extends StatelessWidget {
               Text('Start here', style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
               Text(
-                'Replace this screen with the first screen of your reference. '
-                'Edit lib/flows/.../flow.dart and save: the launcher hot-reloads.',
+                'Replace this screen with the first screen of your reference.\\n\\n'
+                'Hot reload: run \`cd apps/runtime && flutter run\` (phone, '
+                'emulator, or add \`-d chrome\`). It runs only the Flutter app, '
+                'without building the website. Save this file, then press r '
+                'in that terminal: the change shows in about a second.\\n\\n'
+                'Website: \`bun run dev\` rebuilds this flow about 30 s after '
+                'each save; reload the page to see it.',
                 style: theme.textTheme.bodyMedium,
               ),
               const Spacer(),
