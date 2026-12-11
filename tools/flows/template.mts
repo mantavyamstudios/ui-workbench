@@ -186,6 +186,16 @@ class ${cls} extends StatelessWidget {
                         row('Android phone (USB)', 'flutter run -d <id>'),
                         gap(8),
                         Text(
+                          'Tip: Chrome is lighter (about 1 GB of memory, '
+                          'against 3–6 GB for an emulator) and fine for '
+                          'building screens. Before setting draft: false, '
+                          'check the flow on an emulator or phone: the '
+                          'keyboard, back gesture, safe areas and platform '
+                          'look differ there.',
+                          style: body,
+                        ),
+                        gap(8),
+                        Text(
                           '\`flutter devices\` lists the IDs. Without -d, '
                           'Flutter asks when more than one device is '
                           'connected.\\n\\n'
