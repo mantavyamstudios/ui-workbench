@@ -1,0 +1,83 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Mantavyam Studios -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build the screens · Enterprise UI Playground guide</title><meta name="theme-color" content="#002FA7"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="assets/docs.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="bar"><div class="in"><div class="g"><a class="brand" href="index.html"><i aria-hidden="true"></i>Enterprise UI Playground<span>Guide</span></a></div><nav class="g r" aria-label="Guide"><a href="create-a-flow.html">Flows</a><a href="troubleshooting.html">Fixes</a><a href="commands.html">Commands</a></nav></div></header><main id="main"><section class="cover sub"><canvas class="field" aria-hidden="true"></canvas><div class="wrap in"><p class="kicker">Build · Guide 06</p><h1><span class="num">06</span>Build the screens</h1><p class="lede">Recreate the reference screen by screen. Everything for a flow stays in its folder, and five rules keep it working on phones and on the website.</p><div class="meta"><span><b>15 min</b> read</span><span><b>9</b> sections</span><span><a href="index.html">All guides</a></span></div></div></section><div class="wrap doc"><aside class="toc" aria-label="On this page"><span class="lbl">On this page</span><ol><li><a href="#rules">Five rules</a></li><li><a href="#first">The first screen</a></li><li><a href="#nav">Moving between screens</a></li><li><a href="#data">Fake data and loading</a></li><li><a href="#assets">Images and other files</a></li><li><a href="#packages">Packages</a></li><li><a href="#permissions">Camera, microphone, location</a></li><li><a href="#ui">Material and Cupertino</a></li><li><a href="#finish">Finish the flow</a></li></ol></aside><article class="body"><section id="rules"><h2><span class="n">01</span>Five rules</h2>
+<ul class="check">
+<li><strong>Stay in the folder.</strong> Put screens in <code>screens/</code>, shared pieces in <code>widgets/</code>, fake data in <code>data/</code>, images in <code>assets/</code>.</li>
+<li><strong>Don't import from another flow.</strong> Copy what you need. The commit check refuses imports between flows.</li>
+<li><strong>Keep the class name.</strong> <code>flow.dart</code> must define <code>&lt;Name&gt;Flow</code>: it's how the flow list finds your first screen.</li>
+<li><strong>Use packages that work on the web.</strong> The website runs flows in the browser.</li>
+<li><strong>No real backends or accounts.</strong> Flows are interface demos: use mock data and fake delays.</li>
+</ul>
+</section><section id="first"><h2><span class="n">02</span>The first screen</h2>
+<p>Open <code>flow.dart</code>. Its comment repeats the rules; the class is your first screen:</p>
+<div class="code"><div class="hd"><span>flow.dart</span><button class="copy" type="button">Copy</button></div><pre>class CheckingOutFlow extends StatelessWidget {
+  const CheckingOutFlow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text(&#x27;Your cart&#x27;)),
+      body: const CartList(),          // from widgets/cart_list.dart
+      bottomNavigationBar: FilledButton(
+        onPressed: () =&gt; Navigator.of(context).push(
+          MaterialPageRoute&lt;void&gt;(builder: (_) =&gt; const PaymentScreen()),
+        ),
+        child: const Text(&#x27;Pay&#x27;),
+      ),
+    );
+  }
+}</pre></div>
+<p>Make it a <code>StatefulWidget</code> if the screen keeps state (selected size, typed text).</p>
+</section><section id="nav"><h2><span class="n">03</span>Moving between screens</h2>
+<p>Each flow gets its own navigator, so your first screen is the first route. Go forward with <code>push</code>, back with <code>pop</code>:</p>
+<div class="code"><div class="hd"><span>Dart</span><button class="copy" type="button">Copy</button></div><pre>Navigator.of(context).push(
+  MaterialPageRoute&lt;void&gt;(builder: (_) =&gt; const ReceiptScreen()),
+);
+
+Navigator.of(context).pop();</pre></div>
+<p>On the last screen, offer a way to start again. The website's reset button does the same:</p>
+<div class="code"><div class="hd"><span>Dart</span><button class="copy" type="button">Copy</button></div><pre>import &#x27;package:enterprise_ui_playground/catalogue/flow_reset_scope.dart&#x27;;
+
+FilledButton(
+  onPressed: () =&gt; FlowResetScope.maybeOf(context)?.reset(),
+  child: const Text(&#x27;Done&#x27;),
+);</pre></div>
+</section><section id="data"><h2><span class="n">04</span>Fake data and loading</h2>
+<div class="code"><div class="hd"><span>data/products.dart</span><button class="copy" type="button">Copy</button></div><pre>// data/products.dart
+class Product {
+  const Product(this.name, this.price);
+  final String name;
+  final double price;
+}
+
+const products = [Product(&#x27;Runner Low&#x27;, 89), Product(&#x27;Trail Mid&#x27;, 129)];</pre></div>
+<p>To show a loading state, wait a moment instead of calling a server:</p>
+<div class="code"><div class="hd"><span>Dart</span><button class="copy" type="button">Copy</button></div><pre>await Future&lt;void&gt;.delayed(const Duration(milliseconds: 800));</pre></div>
+</section><section id="assets"><h2><span class="n">05</span>Images and other files</h2>
+<p>Put files in the flow's <code>assets/</code> folder. They are registered in <code>pubspec.yaml</code> automatically on the next sync (<code>bun run dev</code>, any flow command, or every commit).</p>
+<div class="code"><div class="hd"><span>Dart</span><button class="copy" type="button">Copy</button></div><pre>Image.asset(&#x27;lib/flows/commerce/checking_out/assets/card.png&#x27;)</pre></div>
+<div class="warn"><b class="h">Use the full path</b><p>Asset paths start at <code>lib/flows/</code>, with the category and flow folder names. After adding a new file, stop and rerun <code>flutter run</code>: hot reload doesn't pick up new assets.</p></div>
+</section><section id="packages"><h2><span class="n">06</span>Packages</h2>
+<p>Prefer what Flutter already has. If you need a package, check its <strong>Platform</strong> badges on <a href="https://pub.dev">pub.dev</a> include <strong>Web</strong>, then:</p>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">cd apps/runtime</span>
+<span class="p">$ </span><span class="cmd">flutter pub add &lt;package&gt;</span></pre></div>
+<p>Commit the changed <code>pubspec.yaml</code> and <code>pubspec.lock</code>. The flow's page on the site lists the packages it uses.</p>
+</section><section id="permissions"><h2><span class="n">07</span>Camera, microphone, location</h2>
+<p>If a package needs a phone permission, add what its documentation says to:</p>
+<ul><li>Android: <code>apps/runtime/android/app/src/main/AndroidManifest.xml</code></li>
+<li>iOS: <code>apps/runtime/ios/Runner/Info.plist</code></li></ul>
+<p>In the browser, the website asks the visitor instead.</p>
+</section><section id="ui"><h2><span class="n">08</span>Material and Cupertino</h2>
+<p>The app uses Flutter's Material widgets (<code>package:material_ui/material_ui.dart</code>) and iOS-style widgets (<code>package:cupertino_ui/cupertino_ui.dart</code>). Match the reference: an iOS app's flow looks best with Cupertino widgets.</p>
+<p>The website switches light and dark mode; use <code>Theme.of(context)</code> colors instead of fixed ones so both look right.</p>
+</section><section id="finish"><h2><span class="n">09</span>Finish the flow</h2>
+<ul class="check">
+<li>Every button in the reference does something (or clearly isn't part of the journey).</li>
+<li>It looks right on a small and a large phone (try both device sizes on the website).</li>
+<li>It works in light and dark mode.</li>
+<li><code>bun run test</code> passes (it opens every flow's first screen).</li>
+<li><code>draft: false</code> in <code>flow.yaml</code>, then <a href="gallery-images.html">gallery images</a>, then commit and push.</li>
+</ul>
+<div class="note"><b class="h">Next</b><p><a href="manage-flows.html">Edit, rename and delete flows →</a></p></div>
+</section><nav class="pn" aria-label="Previous and next"><a href="create-a-flow.html"><span class="l">← Previous</span><span class="t">Create a flow</span></a><a href="manage-flows.html"><span class="l">Next →</span><span class="t">Edit, rename, delete</span></a></nav></article></div></main><footer class="foot"><div class="in"><div><span class=lbl>Enterprise UI Playground</span><p>A starter for building Flutter user flows that run on phones and live on your own website. This guide lives in <code>docs/</code> of your repository: open <code>docs/index.html</code> in any browser, no server needed.</p></div><nav aria-label="Start"><span class=lbl>Start</span><a href="prerequisites.html">Install the tools</a><a href="get-your-copy.html">Create your copy</a><a href="run-locally.html">Run it locally</a><a href="create-a-flow.html">Create a flow</a></nav><nav aria-label="Reference"><span class=lbl>Reference</span><a href="commands.html">Commands</a><a href="flow-files.html">Flow files</a><a href="checks.html">Checks</a><a href="troubleshooting.html">Troubleshooting</a></nav></div><div class=base><span>Guide</span><span>Flutter · Bun · Cloudflare</span></div></footer><script src="assets/docs.js" defer></script></body></html>

@@ -53,3 +53,7 @@ bun run build          # embed + static site (drafts left out)
 - Lint suppressions use `oxlint-disable-next-line <rule> -- <reason>` with a real reason.
 - New source files start with the SPDX header used in the repo (`SPDX-License-Identifier: MIT` + copyright line).
 - Don't commit Flutter tooling churn: `ios/Flutter/*.xcconfig`, `ios/Podfile`.
+
+## Guide pages
+
+`docs/` is a static HTML guide for beginners (open `docs/index.html` from disk). Pages share `docs/assets/docs.css` and `docs/assets/docs.js`; screenshots are in `docs/assets/img/`. When a command, prompt or workflow changes, update the matching guide page along with the README.

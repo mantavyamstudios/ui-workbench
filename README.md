@@ -14,6 +14,8 @@ You only work in Flutter. The website (Next.js), its flow pages, navigation, cou
 
 New here as a learner? Read [ASSIGNMENT.md](./ASSIGNMENT.md) for what to build and when a flow counts as done.
 
+**Step-by-step guide:** open [`docs/index.html`](./docs/index.html) in your browser (no server needed). It walks through installing the tools, creating your copy, running everything locally, building, editing and deleting flows, the checks, publishing and troubleshooting, with screenshots.
+
 ## Contents
 
 - [Tech stack](#tech-stack)

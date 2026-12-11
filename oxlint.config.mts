@@ -18,6 +18,8 @@ export default defineConfig({
     ...(core.ignorePatterns ?? []),
     ".agents/skills/**",
     ".claude/skills/**",
+    // Guide pages: static HTML, CSS and ES5 script that open from file://.
+    "docs/**",
   ],
   jsPlugins: jsPlugins.jsPlugins,
   settings: jsPluginSettings,

@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Mantavyam Studios -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Make it yours · Enterprise UI Playground guide</title><meta name="theme-color" content="#002FA7"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="assets/docs.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="bar"><div class="in"><div class="g"><a class="brand" href="index.html"><i aria-hidden="true"></i>Enterprise UI Playground<span>Guide</span></a></div><nav class="g r" aria-label="Guide"><a href="create-a-flow.html">Flows</a><a href="troubleshooting.html">Fixes</a><a href="commands.html">Commands</a></nav></div></header><main id="main"><section class="cover sub"><canvas class="field" aria-hidden="true"></canvas><div class="wrap in"><p class="kicker">Start · Guide 03</p><h1><span class="num">03</span>Make it yours</h1><p class="lede">One command asks for your details and writes them everywhere: the website, the README, the license and the Android and iOS apps.</p><div class="meta"><span><b>8 min</b> read</span><span><b>4</b> sections</span><span><a href="index.html">All guides</a></span></div></div></section><div class="wrap doc"><aside class="toc" aria-label="On this page"><span class="lbl">On this page</span><ol><li><a href="#setup">Run setup</a></li><li><a href="#save">Save the change</a></li><li><a href="#file">site.config.yaml</a></li><li><a href="#rule">The identity rule</a></li></ol></aside><article class="body"><section id="setup"><h2><span class="n">01</span>Run setup</h2>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">bun run setup</span></pre></div>
+<p>It first checks your tools:</p>
+<div class="term"><div class="hd"><span>Toolchain</span><button class="copy" type="button">Copy</button></div><pre><span class="o">✓ Bun                  1.4.5</span>
+<span class="o">✓ Flutter              3.50.1</span>
+<span class="o">✓ git                  git version 2.50.1</span>
+<span class="o">✓ Playwright (optional) browser installed</span>
+<span class="o">✓ GitHub CLI (optional) signed in</span></pre></div>
+<p>Then it asks, one question at a time. Your GitHub username comes first; the rest are filled in from your public GitHub profile where possible. Press <kbd>Enter</kbd> to keep a suggestion.</p>
+<div class="tbl"><table><thead><tr><th>Question</th><th>Example</th><th>Notes</th></tr></thead><tbody><tr><td>GitHub username</td><td><code>ada-dev</code></td><td>Your app ID becomes <code>com.adadev.uiworkbench</code>; your avatar becomes the site icon</td></tr><tr><td>Your name</td><td>Ada Lovelace</td><td>Footer, credits, license</td></tr><tr><td>Site name, tagline</td><td>Enterprise UI Playground</td><td>Shown in the header and search results</td></tr><tr><td>Website, X, LinkedIn</td><td>optional</td><td>Leave empty to hide the link</td></tr><tr><td>Contact and support email</td><td>optional</td><td>Contact page, security and conduct reports</td></tr><tr><td>App display name</td><td>Enterprise UI Playground</td><td>Name under the app icon on phones</td></tr></tbody></table></div>
+<p>At the end it offers to connect Cloudflare for publishing. You can say no now and come back later with <a href="deploy.html"><code>bun run setup --deploy</code></a>.</p>
+</section><section id="save"><h2><span class="n">02</span>Save the change</h2>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">git add -A</span>
+<span class="p">$ </span><span class="cmd">git commit -m &quot;chore: set up site identity&quot;</span>
+<span class="p">$ </span><span class="cmd">git push</span></pre></div>
+<p>The commit runs the checks (a few seconds); the push runs more (about 20 seconds). Both are explained in <a href="checks.html">Checks</a>.</p>
+</section><section id="file"><h2><span class="n">03</span>site.config.yaml</h2>
+<p>Your answers live in <code>site.config.yaml</code> at the repository root. You can edit it directly, then apply:</p>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">bun run identity:apply</span></pre></div>
+<div class="code"><div class="hd"><span>site.config.yaml</span><button class="copy" type="button">Copy</button></div><pre>site:
+  name: &quot;Enterprise UI Playground&quot;
+  tagline: &quot;Real Flutter flows, live in your browser.&quot;
+  url: &quot;&quot;                     # set by `bun run setup --deploy`
+owner:
+  name: &quot;Ada Lovelace&quot;
+  github: &quot;ada-dev&quot;
+  website: &quot;&quot;                 # optional
+  x_url: &quot;&quot;                   # optional
+  contact_email: &quot;&quot;           # optional
+repo:
+  url: &quot;https://github.com/ada-dev/flutter-flows&quot;
+license:
+  holder: &quot;Ada Lovelace&quot;
+  year: 2026
+app:
+  display_name: &quot;Enterprise UI Playground&quot;
+  id: &quot;com.adadev.uiworkbench&quot;
+deploy:
+  worker_name: &quot;ui-workbench&quot;  # start of your workers.dev address</pre></div>
+</section><section id="rule"><h2><span class="n">04</span>The identity rule</h2>
+<p>A repository carries either all of the template owner's details or none of them. Your copy has none: anything left over, like a pasted email or app ID, stops the commit with a message saying where it is.</p>
+<p>The one exception is the template's copyright line in <code>LICENSE.md</code>. The MIT License requires every copy to keep it; your own line is added under it.</p>
+<div class="note"><b class="h">Next</b><p><a href="run-locally.html">Run everything locally →</a></p></div>
+</section><nav class="pn" aria-label="Previous and next"><a href="get-your-copy.html"><span class="l">← Previous</span><span class="t">Create your copy</span></a><a href="run-locally.html"><span class="l">Next →</span><span class="t">Run it locally</span></a></nav></article></div></main><footer class="foot"><div class="in"><div><span class=lbl>Enterprise UI Playground</span><p>A starter for building Flutter user flows that run on phones and live on your own website. This guide lives in <code>docs/</code> of your repository: open <code>docs/index.html</code> in any browser, no server needed.</p></div><nav aria-label="Start"><span class=lbl>Start</span><a href="prerequisites.html">Install the tools</a><a href="get-your-copy.html">Create your copy</a><a href="run-locally.html">Run it locally</a><a href="create-a-flow.html">Create a flow</a></nav><nav aria-label="Reference"><span class=lbl>Reference</span><a href="commands.html">Commands</a><a href="flow-files.html">Flow files</a><a href="checks.html">Checks</a><a href="troubleshooting.html">Troubleshooting</a></nav></div><div class=base><span>Guide</span><span>Flutter · Bun · Cloudflare</span></div></footer><script src="assets/docs.js" defer></script></body></html>
