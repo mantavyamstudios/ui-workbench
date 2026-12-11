@@ -79,7 +79,7 @@ jobs:
 
       - name: Site address
         run: |
-          if ! grep -Eq '^  url: "https://' site.config.yaml; then
+          if ! bun -e 'const c = Bun.YAML.parse(await Bun.file("site.config.yaml").text()); process.exit(c.site?.url ? 0 : 1)'; then
             echo "::warning title=site.url is not set::Canonical links and share images use a placeholder address. After the first deploy, run 'bun run setup --deploy' (or set site.url in site.config.yaml) and commit."
           fi
 
