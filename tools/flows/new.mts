@@ -109,7 +109,8 @@ function sourceFromUrl(url: string): string {
 }
 
 async function chooseCategory(
-  suggested?: string
+  suggested?: string,
+  source?: string
 ): Promise<{ folder: string; title: string; blurb?: string }> {
   const existing = scanFlows().categories;
   const byName = (name: string) =>
@@ -139,50 +140,75 @@ async function chooseCategory(
     fail('Pass --category "<name>" (an existing category or a new one).');
   }
 
+  // The reference's own category (e.g. Mobbin's) comes first and is
+  // selected; existing categories and a new name are the alternatives.
   const suggestion = suggested ? byName(suggested) : undefined;
+  const from = source ? `from ${source}` : "from your reference";
   let title = "";
-  if (existing.length) {
+  if (existing.length > 0 || suggested) {
+    const options = [
+      ...(suggested && !suggestion
+        ? [{ value: "__suggested", label: suggested, hint: `new · ${from}` }]
+        : []),
+      ...existing
+        .map((c) => ({
+          value: c.folder,
+          label: c.title,
+          hint:
+            c === suggestion
+              ? `${from} · ${c.flows.length} flow(s)`
+              : `existing · ${c.flows.length} flow(s)`,
+        }))
+        .toSorted(
+          (a, b) =>
+            Number(b.value === suggestion?.folder) -
+            Number(a.value === suggestion?.folder)
+        ),
+      { value: "__new", label: "Add a new category…" },
+    ];
     const choice = answer(
       await select({
-        message: "Category",
+        message: suggested ? `Category (${from}: ${suggested})` : "Category",
         initialValue:
-          suggestion?.folder ?? (suggested ? "__new" : existing[0].folder),
-        options: [
-          ...existing.map((c) => ({
-            value: c.folder,
-            label: c.title,
-            hint: `${c.flows.length} flow(s)`,
-          })),
-          { value: "__new", label: "New category…" },
-        ],
+          suggestion?.folder ??
+          (suggested ? "__suggested" : existing[0]?.folder),
+        options,
       })
     );
-    if (choice !== "__new") {
+    if (choice === "__suggested" && suggested) {
+      const problem = nameProblem(suggested);
+      if (!problem) {
+        title = suggested;
+      }
+    } else if (choice !== "__new") {
       const match = existing.find((c) => c.folder === choice);
       if (match) {
         return { folder: match.folder, title: match.title };
       }
     }
   }
-  title = answer(
-    await text({
-      message: existing.length
-        ? "New category name"
-        : "Category name (your first one)",
-      placeholder: "Account Management",
-      initialValue: suggestion ? "" : (suggested ?? ""),
-      validate: (v) => {
-        const value = v?.trim() ?? "";
-        if (!value) {
-          return "A category name is required.";
-        }
-        if (byName(value)) {
-          return "That category already exists: pick it from the list.";
-        }
-        return nameProblem(value);
-      },
-    })
-  ).trim();
+  if (!title) {
+    title = answer(
+      await text({
+        message: existing.length
+          ? "New category name"
+          : "Category name (your first one)",
+        placeholder: "Account Management",
+        initialValue:
+          existing.length > 0 || suggestion ? "" : (suggested ?? ""),
+        validate: (v) => {
+          const value = v?.trim() ?? "";
+          if (!value) {
+            return "A category name is required.";
+          }
+          if (byName(value)) {
+            return "That category already exists: pick it from the list.";
+          }
+          return nameProblem(value);
+        },
+      })
+    ).trim();
+  }
   const blurb =
     answer(
       await text({
@@ -198,7 +224,7 @@ async function main() {
     intro("New flow");
   }
   const pick = await chooseReference();
-  const category = await chooseCategory(pick?.category);
+  const category = await chooseCategory(pick?.category, pick?.source);
   const categoryDir = path.join(FLOWS_DIR, category.folder);
 
   const taken = (name: string) =>

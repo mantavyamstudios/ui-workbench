@@ -49,14 +49,52 @@ async function expandAll(page: Page) {
   }
 }
 
+const BANNER_ID = "ui-workbench-busy";
+
+/**
+ * A bar across the top of the Mobbin page while this tool clicks and
+ * scrolls, so nobody starts using the window too early. It ignores the
+ * mouse, so it never blocks the page.
+ */
+async function busy(page: Page, message: string) {
+  await page
+    .evaluate(
+      ({ id, text }) => {
+        document.querySelector(`#${id}`)?.remove();
+        const bar = document.createElement("div");
+        bar.id = id;
+        bar.textContent = text;
+        bar.setAttribute("role", "status");
+        bar.style.cssText =
+          "position:fixed;inset:0 0 auto 0;z-index:2147483647;pointer-events:none;" +
+          "background:#002FA7;color:#fff;font:600 15px/1.4 system-ui,sans-serif;" +
+          "padding:14px 20px;text-align:center;box-shadow:0 2px 0 rgba(0,0,0,.15)";
+        document.documentElement.append(bar);
+      },
+      { id: BANNER_ID, text: message }
+    )
+    .catch(() => {});
+}
+
+async function idle(page: Page) {
+  await page
+    .evaluate((id) => document.querySelector(`#${id}`)?.remove(), BANNER_ID)
+    .catch(() => {});
+}
+
+const HANDS_OFF =
+  "Loading Mobbin: please don't click or scroll here yet. This window opens hidden lists and scrolls by itself; your terminal will ask you to choose when it's done.";
+
 async function loadCategories(win: MobbinWindow): Promise<MobbinCategory[]> {
   await win.show(EXPLORE_URL);
   const { page } = win;
   await page.waitForSelector("h2", { timeout: 20_000 }).catch(() => {});
+  await busy(page, HANDS_OFF);
   await page.waitForTimeout(1500);
   await expandAll(page);
   const categories = await page.evaluate(readCategories);
   await scrollToTop(page);
+  await idle(page);
   return categories;
 }
 
@@ -84,6 +122,7 @@ async function loadExamples(
   await page
     .waitForSelector('h2 a[href^="/explore/flows/"]', { timeout: 20_000 })
     .catch(() => {});
+  await busy(page, HANDS_OFF);
   // Lists load more as you scroll.
   for (let i = 0; i < 4; i++) {
     await page.mouse.wheel(0, 4000);
@@ -91,6 +130,7 @@ async function loadExamples(
   }
   const examples = await page.evaluate(readExamples);
   await scrollToTop(page);
+  await idle(page);
   return examples;
 }
 
@@ -120,7 +160,12 @@ const mobbin: ReferenceSource = {
     };
     try {
       // Always read live: no saved copy, so new Mobbin flows show up.
-      spin.start("Opening Mobbin in a browser window");
+      log.info(
+        "A browser window opens on Mobbin. Don't click or scroll in it until this terminal asks you to choose: it opens hidden lists and scrolls by itself first."
+      );
+      spin.start(
+        "Opening Mobbin and loading every category (hands off the browser)"
+      );
       let categories = await loadCategories(await browse(EXPLORE_URL));
       if (categories.length === 0) {
         spin.stop("No categories found yet");
@@ -132,7 +177,7 @@ const mobbin: ReferenceSource = {
           })
         );
         if (retry) {
-          spin.start("Reading Mobbin's categories");
+          spin.start("Reading Mobbin's categories (hands off the browser)");
           categories = await loadCategories(await browse(EXPLORE_URL));
         }
       }
@@ -141,7 +186,7 @@ const mobbin: ReferenceSource = {
         return null;
       }
       spin.stop(
-        `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows`
+        `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows. You can look around the browser window now.`
       );
 
       const category =
@@ -172,7 +217,9 @@ const mobbin: ReferenceSource = {
           )
         ];
 
-      spin.start(`Opening "${flow.title}" on Mobbin`);
+      spin.start(
+        `Loading every app for "${flow.title}" (hands off the browser while it scrolls)`
+      );
       const examples = await loadExamples(
         await browse(flowUrl(flow.slug)),
         flow.slug
@@ -187,7 +234,9 @@ const mobbin: ReferenceSource = {
           title: flow.title,
         };
       }
-      spin.stop(`${examples.length} apps`);
+      spin.stop(
+        `${examples.length} apps. You can look around the browser window now.`
+      );
       const example =
         examples[
           answer(
