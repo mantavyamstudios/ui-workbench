@@ -300,6 +300,20 @@ bun run deploy     # wrangler deploy (after `wrangler login`)
 
 **Workers & Pages → your Worker → Deployments**, pick an earlier version, **Deploy**. The next push to `main` deploys as usual.
 
+## Platforms
+
+The Flutter app includes Android, iOS and web (`web/` is required: the website runs flows from it). Pick a target with `-d`:
+
+```bash
+cd apps/runtime
+flutter devices                    # list targets and their IDs
+flutter run -d chrome              # Chrome
+flutter run -d emulator-5554       # Android emulator (start one: flutter emulators --launch <id>)
+flutter run -d iPhone              # iOS simulator (Mac; start one: open -a Simulator)
+```
+
+To add Windows, macOS or Linux: install that system's build tools, run `flutter create --platforms=macos .` (or `windows`, `linux`) in `apps/runtime`, delete `test/widget_test.dart` if it was added, set the app ID by hand (macOS `macos/Runner/Configs/AppInfo.xcconfig`, Linux `linux/CMakeLists.txt`), add the folder to `exclude:` in `analysis_options.yaml`, then `flutter run -d macos`. The checks and CI don't build desktop apps. Step-by-step: `docs/platforms.html`.
+
 ## Commands
 
 Run from the repository root unless noted.

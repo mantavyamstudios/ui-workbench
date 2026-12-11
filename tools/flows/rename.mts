@@ -106,16 +106,16 @@ const dartFiles = (dir: string): string[] =>
     }
     return full.endsWith(".dart") ? [full] : [];
   });
-if (oldClass !== newClass) {
-  for (const file of dartFiles(flow.dir)) {
-    const source = readFileSync(file, "utf-8");
-    const next = source.replaceAll(
-      new RegExp(`\\b${oldClass}\\b`, "g"),
-      newClass
-    );
-    if (next !== source) {
-      writeFileSync(file, next);
-    }
+// The class name and the flow's own path (shown on its starter screen).
+const oldPath = `${rel(flow.dir)}/`;
+const newPath = `${rel(destination)}/`;
+for (const file of dartFiles(flow.dir)) {
+  const source = readFileSync(file, "utf-8");
+  const next = source
+    .replaceAll(new RegExp(`\\b${oldClass}\\b`, "g"), newClass)
+    .replaceAll(oldPath, newPath);
+  if (next !== source) {
+    writeFileSync(file, next);
   }
 }
 

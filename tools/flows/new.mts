@@ -326,7 +326,10 @@ async function main() {
     path.join(flowDir, "flow.yaml"),
     flowYaml({ title, description, reference })
   );
-  writeFileSync(path.join(flowDir, "flow.dart"), flowDart(folder, title));
+  writeFileSync(
+    path.join(flowDir, "flow.dart"),
+    flowDart(category.folder, folder, title)
+  );
   writeFileSync(
     path.join(flowDir, "screens/details_screen.dart"),
     detailsScreenDart()
@@ -345,8 +348,9 @@ async function main() {
     `Page     http://localhost:3000/flows/${slug}  (after \`bun run dev\`)`,
     "",
     "Next:",
-    "  1. Run it on a phone or emulator with hot reload:",
-    "       cd apps/runtime && flutter run",
+    "  1. Build it with hot reload (Flutter only, no website build):",
+    "       cd apps/runtime && flutter run -d <device>",
+    "       e.g. -d chrome, -d emulator-5554, -d iPhone (`flutter devices` lists IDs)",
     "  2. Build your screens in screens/, starting from flow.dart.",
     "  3. See it on the site: bun run dev",
     "  4. When it's finished, set `draft: false` in flow.yaml and commit.",
