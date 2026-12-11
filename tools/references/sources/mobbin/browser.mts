@@ -14,6 +14,12 @@
  * Order: Chrome (stable, beta, dev, canary), Edge, Brave, Playwright's
  * Chromium, Playwright's Firefox. MOBBIN_BROWSER (chrome, edge, brave,
  * chromium, firefox) chooses one.
+ *
+ * Every page is fetched fresh (the browser's cache is off); only the login
+ * is kept. The browser takes the right half of the screen; on macOS the app
+ * you ran the command from (VS Code, Terminal…) takes the left half.
+ * MOBBIN_LAYOUT=browser moves only the browser; MOBBIN_LAYOUT=off moves
+ * nothing.
  */
 import { spawn } from "node:child_process";
 import type { ChildProcess } from "node:child_process";
@@ -150,6 +156,7 @@ async function openChromium(
   url: string
 ): Promise<MobbinWindow> {
   mkdirSync(PROFILE, { recursive: true });
+  const app = frontApp();
   let child: ChildProcess | undefined;
   let browser = await connectExisting();
   if (!browser) {
@@ -184,9 +191,10 @@ async function openChromium(
       });
     }
   };
-  if (!child) {
-    await show(url);
-  }
+  await noCache(page);
+  await sideBySide(page, app);
+  // Reload once with the cache off, so even the first page is fresh.
+  await (child ? page.reload({ waitUntil: "domcontentloaded" }) : show(url));
   return {
     get page() {
       return page;
@@ -226,6 +234,89 @@ async function openFirefox(url: string): Promise<MobbinWindow> {
       await context.close().catch(() => {});
     },
   };
+}
+
+const layoutOn = () => process.env.MOBBIN_LAYOUT?.toLowerCase() !== "off";
+
+/** macOS: the app in front now (the editor or terminal running this command). */
+function frontApp(): string | undefined {
+  if (
+    process.platform !== "darwin" ||
+    !layoutOn() ||
+    process.env.MOBBIN_LAYOUT?.toLowerCase() === "browser"
+  ) {
+    return undefined;
+  }
+  const result = Bun.spawnSync([
+    "osascript",
+    "-e",
+    'tell application "System Events" to get name of first application process whose frontmost is true',
+  ]);
+  return result.exitCode === 0
+    ? result.stdout.toString().trim() || undefined
+    : undefined;
+}
+
+/**
+ * Browser on the right half of the screen, `app` (macOS) on the left half.
+ * Best effort: macOS may ask once to allow controlling windows; if that's
+ * refused, only the browser moves.
+ */
+async function sideBySide(page: Page, app: string | undefined) {
+  if (!layoutOn()) {
+    return;
+  }
+  try {
+    const screen = await page.evaluate(() => ({
+      left: (window.screen as Screen & { availLeft?: number }).availLeft ?? 0,
+      top: (window.screen as Screen & { availTop?: number }).availTop ?? 0,
+      width: window.screen.availWidth,
+      height: window.screen.availHeight,
+    }));
+    const half = Math.floor(screen.width / 2);
+    const cdp = await page.context().newCDPSession(page);
+    const { windowId } = (await cdp.send("Browser.getWindowForTarget")) as {
+      windowId: number;
+    };
+    await cdp.send("Browser.setWindowBounds", {
+      windowId,
+      bounds: { windowState: "normal" },
+    });
+    await cdp.send("Browser.setWindowBounds", {
+      windowId,
+      bounds: {
+        left: screen.left + half,
+        top: screen.top,
+        width: screen.width - half,
+        height: screen.height,
+      },
+    });
+    if (app && !/chrome|edge|brave|chromium/i.test(app)) {
+      Bun.spawnSync([
+        "osascript",
+        "-e",
+        `tell application "System Events"
+          tell process "${app.replaceAll('"', "")}"
+            set position of front window to {${screen.left}, ${screen.top}}
+            set size of front window to {${half}, ${screen.height}}
+          end tell
+        end tell`,
+      ]);
+    }
+  } catch {
+    // Layout is a convenience: never fail the pick over it.
+  }
+}
+
+/** Fetch every page from the network: no stale Mobbin pages from the cache. */
+async function noCache(page: Page) {
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  } catch {
+    // Firefox has no CDP; its pages still load normally.
+  }
 }
 
 /** Opens a browser window showing `url`. */

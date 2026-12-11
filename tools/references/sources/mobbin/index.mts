@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Mantavyam Studios
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-
 /**
  * Mobbin (https://mobbin.com): browse its mobile flow catalogue from
  * `bun run flow:new` — category, then flow, then an app's version of it.
@@ -18,8 +15,7 @@ import path from "node:path";
 import { confirm, log, select, spinner } from "@clack/prompts";
 import type { Page } from "playwright";
 
-import { answer, hasFlag } from "../../../lib/cli.mts";
-import { ROOT } from "../../../lib/paths.mts";
+import { answer } from "../../../lib/cli.mts";
 import type { ReferencePick, ReferenceSource } from "../../types.mts";
 import { openBrowser } from "./browser.mts";
 import type { MobbinWindow } from "./browser.mts";
@@ -34,20 +30,12 @@ import {
 } from "./selectors.mts";
 import type { MobbinCategory, MobbinExample } from "./selectors.mts";
 
-const CACHE = path.join(ROOT, ".cache/mobbin/categories.json");
-const CACHE_HOURS = 24;
-
-function cached(): MobbinCategory[] | null {
-  if (hasFlag("refresh") || !existsSync(CACHE)) {
-    return null;
-  }
-  const data = JSON.parse(readFileSync(CACHE, "utf-8")) as {
-    at: number;
-    categories: MobbinCategory[];
-  };
-  return Date.now() - data.at < CACHE_HOURS * 3_600_000
-    ? data.categories
-    : null;
+/** Back to the top once the whole page has loaded, so the window shows its start, not the footer. */
+async function scrollToTop(page: Page) {
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.mouse.wheel(0, -100_000);
+  await page.waitForTimeout(200);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
 async function expandAll(page: Page) {
@@ -67,7 +55,9 @@ async function loadCategories(win: MobbinWindow): Promise<MobbinCategory[]> {
   await page.waitForSelector("h2", { timeout: 20_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await expandAll(page);
-  return await page.evaluate(readCategories);
+  const categories = await page.evaluate(readCategories);
+  await scrollToTop(page);
+  return categories;
 }
 
 /** The chosen app's flow description, or undefined if the page has none. */
@@ -99,7 +89,9 @@ async function loadExamples(
     await page.mouse.wheel(0, 4000);
     await page.waitForTimeout(700);
   }
-  return await page.evaluate(readExamples);
+  const examples = await page.evaluate(readExamples);
+  await scrollToTop(page);
+  return examples;
 }
 
 const OPENERS: Record<string, string> = { darwin: "open", win32: "explorer" };
@@ -120,42 +112,37 @@ const mobbin: ReferenceSource = {
 
   async pick(): Promise<ReferencePick | null> {
     const spin = spinner();
-    // The window opens only when a page has to be read, directly on that
-    // page (categories come from a cache for a day).
+    // One window for the whole pick, opened on the page being read.
     let window: MobbinWindow | undefined;
     const browse = async (url: string) => {
       window ??= await openBrowser(url);
       return window;
     };
     try {
-      let categories = cached();
-      if (!categories) {
-        spin.start("Opening Mobbin in a browser window");
-        categories = await loadCategories(await browse(EXPLORE_URL));
-        if (categories.length === 0) {
-          spin.stop("No categories found yet");
-          const retry = answer(
-            await confirm({
-              message:
-                "If Mobbin is asking you to log in, do it in the browser window. Try again?",
-              initialValue: true,
-            })
-          );
-          if (retry) {
-            spin.start("Reading Mobbin's categories");
-            categories = await loadCategories(await browse(EXPLORE_URL));
-          }
-        }
-        if (categories.length === 0) {
-          spin.stop(LAYOUT_CHANGED);
-          return null;
-        }
-        mkdirSync(path.dirname(CACHE), { recursive: true });
-        writeFileSync(CACHE, JSON.stringify({ at: Date.now(), categories }));
-        spin.stop(
-          `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows`
+      // Always read live: no saved copy, so new Mobbin flows show up.
+      spin.start("Opening Mobbin in a browser window");
+      let categories = await loadCategories(await browse(EXPLORE_URL));
+      if (categories.length === 0) {
+        spin.stop("No categories found yet");
+        const retry = answer(
+          await confirm({
+            message:
+              "If Mobbin is asking you to log in, do it in the browser window. Try again?",
+            initialValue: true,
+          })
         );
+        if (retry) {
+          spin.start("Reading Mobbin's categories");
+          categories = await loadCategories(await browse(EXPLORE_URL));
+        }
       }
+      if (categories.length === 0) {
+        spin.stop(LAYOUT_CHANGED);
+        return null;
+      }
+      spin.stop(
+        `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows`
+      );
 
       const category =
         categories[

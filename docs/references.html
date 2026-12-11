@@ -7,7 +7,8 @@
 <div class="note"><b class="h">Log in if asked</b><p>Mobbin may ask you to log in in that window. Do it once; it's remembered on your computer in <code>.cache/mobbin-browser/</code>. Use Mobbin within its terms of service.</p></div>
 <h3>Which browser opens</h3>
 <p>The tool must read the pages it shows you, so it opens a browser it can control: Chrome, Edge or Brave if installed, otherwise Playwright's own Chromium or Firefox (<code>bunx playwright install chromium</code> or <code>firefox</code>). Your everyday browser can't be used for this, but the design you pick opens in it. To choose: <code>MOBBIN_BROWSER=firefox bun run flow:new</code> (or <code>chrome</code>, <code>edge</code>, <code>brave</code>, <code>chromium</code>).</p>
-<p>The window uses its own profile, separate from your normal browsing, and stays open until you pick an app.</p>
+<p>The window uses its own profile, separate from your normal browsing, and stays open until you pick an app. Every run reads Mobbin live, so new designs always show up; only your login is kept.</p>
+<p>The browser takes the right half of your screen and, on macOS, your editor or terminal the left half, so you can read the terminal and see Mobbin together. macOS may ask once to let your editor control windows: allow it, or set <code>MOBBIN_LAYOUT=browser</code> (move only the browser) or <code>off</code>.</p>
 <div class="warn"><b class="h">If Mobbin changes</b><p>If Mobbin changes its pages, <code>flow:new</code> says so and lets you paste a link instead. <code>bun run ref:check mobbin</code> shows which step broke.</p></div>
 </section><section id="link"><h2><span class="n">02</span>Paste a link</h2>
 <p>Choose <strong>Paste a link</strong> for anything else: Dribbble, Behance, Pinterest, an app's website, a screenshot you uploaded somewhere. The page's description is suggested if it has one; many design sites hide it, and then you type it.</p>
