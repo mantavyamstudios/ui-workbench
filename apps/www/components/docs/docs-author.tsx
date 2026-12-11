@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Mantavyam Studios
+
+import { cn } from "@workspace/ui/lib/utils";
+
+interface DocsAuthorProps {
+  name: string;
+  url?: string;
+}
+
+const nameClassName =
+  "text-foreground underline underline-offset-2 decoration-primary font-medium";
+
+export const DocsAuthor = ({ name, url }: DocsAuthorProps) => (
+  <span className="text-fd-muted-foreground mb-2.5 text-sm italic">
+    Made by{" "}
+    {url ? (
+      <a
+        className={cn(
+          nameClassName,
+          "hover:decoration-foreground cursor-pointer"
+        )}
+        href={url}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {name}
+      </a>
+    ) : (
+      <span className={nameClassName}>{name}</span>
+    )}
+  </span>
+);

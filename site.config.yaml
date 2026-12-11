@@ -1,0 +1,43 @@
+# Site identity: who this copy of Enterprise UI Playground belongs to.
+#
+# Change it with `bun run setup` (asks for each value), or edit this file and
+# run `bun run identity:apply`. Every value is copied into the site, README,
+# LICENSE, docs and the Android/iOS apps. Empty optional values hide their links.
+#
+# Copies of the template never keep the template owner's details: editing any
+# value, or pushing to your own GitHub repository, replaces all of them.
+
+# The original template's GitHub owner. Don't change it.
+template_owner: mantavyamstudios
+
+site:
+  name: "Enterprise UI Playground"
+  tagline: "Real Flutter flows, live in your browser."
+  # Production address, e.g. https://ui-workbench.<account>.workers.dev.
+  # Written by `bun run setup --deploy` after the first deploy.
+  url: ""
+
+owner:
+  name: "Mantavyam Studios"
+  github: "mantavyamstudios"           # avatar = site icon; profile links
+  website: "https://www.mantavyam.com"          # optional
+  x_url: "https://x.com/mantavyamstudio"            # optional
+  linkedin_url: ""     # optional
+  contact_email: "studio@mantavyam.com"    # optional: contact page, security and conduct reports
+  support_email: "studio@mantavyam.com"    # optional: defaults to contact_email
+
+repo:
+  url: "https://github.com/mantavyamstudios/ui-workbench"
+
+license:
+  holder: "Mantavyam Studios"
+  year: 2026
+
+app:
+  display_name: "Enterprise UI Playground"
+  # Android application ID and iOS bundle ID: com.<github-username>.uiworkbench
+  id: "com.mantavyam.uiworkbench"
+
+deploy:
+  # Cloudflare Worker name; also the start of the workers.dev address.
+  worker_name: "ui-workbench"

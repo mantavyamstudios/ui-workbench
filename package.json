@@ -1,0 +1,66 @@
+{
+  "name": "enterprise-ui-playground",
+  "version": "1.0.0",
+  "private": true,
+  "homepage": "https://github.com/mantavyamstudios/ui-workbench",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mantavyamstudios/ui-workbench.git"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "postinstall": "bun tools/sync.mts --quiet",
+    "prepare": "lefthook install",
+    "setup": "bun tools/setup.mts",
+    "dev": "bun tools/dev.mts",
+    "build": "bun run build:embed && bun run --cwd apps/www build",
+    "build:embed": "bun run --cwd apps/runtime build:embed && bun run --cwd apps/runtime sync:embed",
+    "preview": "wrangler dev --port 3000",
+    "deploy": "wrangler deploy",
+    "sync": "bun tools/sync.mts",
+    "flow:new": "bun tools/flows/new.mts",
+    "flow:rename": "bun tools/flows/rename.mts",
+    "flow:remove": "bun tools/flows/remove.mts",
+    "flows:sync": "bun tools/flows/sync.mts",
+    "flows:check": "bun tools/flows/sync.mts --check",
+    "identity:apply": "bun tools/identity/apply.mts",
+    "identity:check": "bun tools/identity/check.mts",
+    "ref:check": "bun tools/references/check.mts",
+    "analyze": "bun run --cwd apps/runtime analyze",
+    "test": "bun run --cwd apps/runtime test",
+    "check": "ultracite check",
+    "check-types": "turbo check-types && tsc -p tools",
+    "fix": "ultracite fix",
+    "format": "ultracite fix",
+    "lint": "turbo lint"
+  },
+  "devDependencies": {
+    "@clack/prompts": "^1.9.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@workspace/typescript-config": "workspace:*",
+    "eslint-plugin-sonarjs": "^4.2.2",
+    "lefthook": "^2.2.2",
+    "oxfmt": "^0.75.0",
+    "oxlint": "^1.94.0",
+    "oxlint-plugin-react-doctor": "^0.9.23",
+    "playwright": "1.57.0",
+    "postcss": "^8.5.33",
+    "tailwindcss": "^4.3.5",
+    "turbo": "^2.11.13",
+    "typescript": "^7.0.2",
+    "ultracite": "8.2.0",
+    "wrangler": "^4.173.1"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "bun@1.4.5"
+}

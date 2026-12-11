@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Mantavyam Studios
+
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
+/**
+ * Creates a flow and syncs it into the app and the site.
+ *
+ *   bun run flow:new                 # asks for everything
+ *   bun run flow:new --category "Account Management" --name "Logging In" \
+ *     --description "Sign in with email and password." [--reference <url>] [--yes]
+ *
+ * Creates apps/runtime/lib/flows/<category>/<flow>/ with flow.yaml, flow.dart
+ * and screens/details_screen.dart (plus category.yaml for a new category).
+ */
+import { intro, log, note, outro, select, text } from "@clack/prompts";
+
+import { answer, fail, flag, interactive } from "../lib/cli.mts";
+import { folderFromSlug, nameProblem, slugify } from "../lib/naming.mts";
+import { FLOWS_DIR, rel } from "../lib/paths.mts";
+import { loadReferenceSources } from "../references/index.mts";
+import type { ReferencePick } from "../references/types.mts";
+import { scanFlows } from "./scan.mts";
+import type { FlowReference } from "./scan.mts";
+import { syncFlows } from "./sync.mts";
+import {
+  categoryYaml,
+  detailsScreenDart,
+  flowDart,
+  flowYaml,
+} from "./template.mts";
+
+const required = (label: string) => (value: string | undefined) =>
+  value?.trim() ? undefined : `${label} is required.`;
+
+async function chooseReference(): Promise<ReferencePick | null> {
+  const given = flag("reference");
+  if (given) {
+    return {
+      url: given,
+      source: flag("source") ?? sourceFromUrl(given),
+      app: flag("app"),
+    };
+  }
+  if (!interactive()) {
+    return null;
+  }
+  const sources = await loadReferenceSources();
+  const choice = answer(
+    await select({
+      message: "Where is the design you're building from?",
+      options: [
+        ...sources.map((s) => ({ value: s.id, label: s.label, hint: s.hint })),
+        {
+          value: "link",
+          label: "Paste a link",
+          hint: "Pinterest, Behance, Dribbble, any page",
+        },
+        { value: "none", label: "No reference", hint: "your own idea" },
+      ],
+    })
+  );
+  if (choice === "none") {
+    return null;
+  }
+  const source = sources.find((s) => s.id === choice);
+  if (source) {
+    const picked = await source.pick();
+    if (picked) {
+      return picked;
+    }
+    log.warn(`${source.label} didn't return a design. Paste its link instead.`);
+  }
+  const url = answer(
+    await text({
+      message: "Link to the design",
+      placeholder: "https://…",
+      validate: (v) =>
+        /^https?:\/\/\S+$/.test(v?.trim() ?? "")
+          ? undefined
+          : "Paste a full link starting with https://",
+    })
+  ).trim();
+  return { url, source: sourceFromUrl(url) };
+}
+
+/** `https://www.behance.net/…` → `Behance`. */
+function sourceFromUrl(url: string): string {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    const site = host.split(".").at(-2) ?? host;
+    return site.charAt(0).toUpperCase() + site.slice(1);
+  } catch {
+    return "";
+  }
+}
+
+async function chooseCategory(
+  suggested?: string
+): Promise<{ folder: string; title: string; blurb?: string }> {
+  const existing = scanFlows().categories;
+  const byName = (name: string) =>
+    existing.find(
+      (c) =>
+        c.title.toLowerCase() === name.toLowerCase() ||
+        c.folder === folderFromSlug(slugify(name))
+    );
+
+  const given = flag("category");
+  if (given) {
+    const match = byName(given);
+    if (match) {
+      return { folder: match.folder, title: match.title };
+    }
+    const problem = nameProblem(given);
+    if (problem) {
+      fail(`Category "${given}": ${problem}`);
+    }
+    return {
+      folder: folderFromSlug(slugify(given)),
+      title: given,
+      blurb: flag("blurb") ?? "",
+    };
+  }
+  if (!interactive()) {
+    fail('Pass --category "<name>" (an existing category or a new one).');
+  }
+
+  const suggestion = suggested ? byName(suggested) : undefined;
+  let title = "";
+  if (existing.length) {
+    const choice = answer(
+      await select({
+        message: "Category",
+        initialValue:
+          suggestion?.folder ?? (suggested ? "__new" : existing[0].folder),
+        options: [
+          ...existing.map((c) => ({
+            value: c.folder,
+            label: c.title,
+            hint: `${c.flows.length} flow(s)`,
+          })),
+          { value: "__new", label: "New category…" },
+        ],
+      })
+    );
+    if (choice !== "__new") {
+      const match = existing.find((c) => c.folder === choice);
+      if (match) {
+        return { folder: match.folder, title: match.title };
+      }
+    }
+  }
+  title = answer(
+    await text({
+      message: existing.length
+        ? "New category name"
+        : "Category name (your first one)",
+      placeholder: "Account Management",
+      initialValue: suggestion ? "" : (suggested ?? ""),
+      validate: (v) => {
+        const value = v?.trim() ?? "";
+        if (!value) {
+          return "A category name is required.";
+        }
+        if (byName(value)) {
+          return "That category already exists: pick it from the list.";
+        }
+        return nameProblem(value);
+      },
+    })
+  ).trim();
+  const blurb = answer(
+    await text({
+      message: "One line about the category (shown on /flows)",
+      placeholder: "Sign-in, profile and account settings.",
+      validate: required("A line about the category"),
+    })
+  ).trim();
+  return { folder: folderFromSlug(slugify(title)), title, blurb };
+}
+
+async function main() {
+  if (interactive()) {
+    intro("New flow");
+  }
+  const pick = await chooseReference();
+  const category = await chooseCategory(pick?.category);
+  const categoryDir = path.join(FLOWS_DIR, category.folder);
+
+  const taken = (name: string) =>
+    existsSync(path.join(categoryDir, folderFromSlug(slugify(name))));
+  let title = flag("name");
+  if (title) {
+    const problem =
+      nameProblem(title) ??
+      (taken(title)
+        ? "a flow with that name already exists in this category"
+        : undefined);
+    if (problem) {
+      fail(`Flow "${title}": ${problem}`);
+    }
+  } else if (interactive()) {
+    title = answer(
+      await text({
+        message: "Flow name",
+        placeholder: "Logging In",
+        initialValue: pick?.title ?? "",
+        validate: (v) => {
+          const value = v?.trim() ?? "";
+          if (!value) {
+            return "A flow name is required.";
+          }
+          if (taken(value)) {
+            return "A flow with that name already exists in this category.";
+          }
+          return nameProblem(value);
+        },
+      })
+    ).trim();
+  } else {
+    fail('Pass --name "<flow name>".');
+  }
+
+  let description = flag("description");
+  if (!description && interactive()) {
+    description = answer(
+      await text({
+        message: "One sentence about what the flow does",
+        placeholder:
+          "Sign in with email and password, with a forgotten-password link.",
+        validate: required("A description"),
+      })
+    ).trim();
+  }
+  if (!description) {
+    fail('Pass --description "<one sentence>".');
+  }
+
+  if (!title) {
+    fail('Pass --name "<flow name>".');
+  }
+  const folder = folderFromSlug(slugify(title));
+  const flowDir = path.join(categoryDir, folder);
+  if (!existsSync(categoryDir)) {
+    mkdirSync(categoryDir, { recursive: true });
+    writeFileSync(
+      path.join(categoryDir, "category.yaml"),
+      categoryYaml(category.title, category.blurb ?? "")
+    );
+  }
+  mkdirSync(path.join(flowDir, "screens"), { recursive: true });
+  let reference: FlowReference | undefined;
+  if (pick) {
+    reference = { url: pick.url };
+    if (pick.source) {
+      reference.source = pick.source;
+    }
+    if (pick.app) {
+      reference.app = pick.app;
+    }
+  }
+  writeFileSync(
+    path.join(flowDir, "flow.yaml"),
+    flowYaml({ title, description, reference })
+  );
+  writeFileSync(path.join(flowDir, "flow.dart"), flowDart(folder, title));
+  writeFileSync(
+    path.join(flowDir, "screens/details_screen.dart"),
+    detailsScreenDart()
+  );
+
+  // Same layout the commit hook applies (`dart format`), when Dart is available.
+  Bun.spawnSync(["dart", "format", flowDir], {
+    stdout: "ignore",
+    stderr: "ignore",
+  });
+  syncFlows({ quiet: true });
+
+  const slug = `${slugify(category.title)}/${slugify(title)}`;
+  const steps = [
+    `Folder   ${rel(flowDir)}/`,
+    `Page     http://localhost:3000/flows/${slug}  (after \`bun run dev\`)`,
+    "",
+    "Next:",
+    "  1. Run it on a phone or emulator with hot reload:",
+    "       cd apps/runtime && flutter run",
+    "  2. Build your screens in screens/, starting from flow.dart.",
+    "  3. See it on the site: bun run dev",
+    "  4. When it's finished, set `draft: false` in flow.yaml and commit.",
+  ].join("\n");
+  if (interactive()) {
+    note(steps, `Created "${title}" (draft)`);
+    outro("Happy building.");
+  } else {
+    console.log(`Created "${title}" (draft).\n${steps}`);
+  }
+}
+
+await main();
