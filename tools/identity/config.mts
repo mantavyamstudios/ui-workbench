@@ -14,7 +14,12 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
 import { ROOT, SITE_CONFIG } from "../lib/paths.mts";
-import { STUDIO, STUDIO_MARK, TEMPLATE_OWNER } from "./studio.mts";
+import {
+  APP_ID_OWNERS,
+  STUDIO,
+  studioMark,
+  TEMPLATE_OWNER,
+} from "./studio.mts";
 
 export interface SiteConfig {
   app: { display_name: string; id: string };
@@ -187,11 +192,17 @@ const flatten = (c: SiteConfig): (readonly [string, FieldValue])[] =>
     )
   );
 
-const isStudioValue = (path: string, value: FieldValue) => {
+/** True when `value` is one of the studio's details. `owner` is the repository's GitHub owner. */
+const isStudioValue = (path: string, value: FieldValue, owner: string) => {
+  if (typeof value === "string" && studioMark(owner).test(value)) {
+    return true;
+  }
+  if (path === "app.id" && APP_ID_OWNERS.has(owner.toLowerCase())) {
+    return false;
+  }
   const studio = new Map(flatten(STUDIO)).get(path);
   return (
-    (typeof value === "string" && STUDIO_MARK.test(value)) ||
-    (value !== "" && studio !== "" && value === studio && isOwnerSpecific(path))
+    value !== "" && studio !== "" && value === studio && isOwnerSpecific(path)
   );
 };
 
@@ -255,6 +266,7 @@ export function resolveIdentity(
   const remote = gitRemote();
   const allStudio = isDeepStrictEqual(config, STUDIO);
   const remoteIsStudio = remote?.owner.toLowerCase() === TEMPLATE_OWNER;
+  const owner = remote?.owner ?? "";
 
   if (allStudio && (remoteIsStudio || remote === null)) {
     return {
@@ -266,14 +278,14 @@ export function resolveIdentity(
   }
 
   const username =
-    (!isStudioValue("owner.github", config.owner.github) &&
+    (!isStudioValue("owner.github", config.owner.github, owner) &&
       config.owner.github) ||
     (remote && !remoteIsStudio ? remote.owner : "");
   const neutral = new Map(flatten(neutralFor(username, remote)));
   const wiped: string[] = [];
   const resolved = structuredClone(config);
   for (const [path, value] of flatten(config)) {
-    if (isStudioValue(path, value)) {
+    if (isStudioValue(path, value, owner)) {
       const [group, key] = path.split(".");
       const fields = resolved[group as keyof SiteConfig] as Record<
         string,

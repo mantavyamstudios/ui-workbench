@@ -12,8 +12,27 @@ import type { SiteConfig } from "./config.mts";
 
 export const TEMPLATE_OWNER = "mantavyamstudios";
 
-/** Matches any studio value; `bun run identity:check` searches tracked files for it. */
-export const STUDIO_MARK = /mantavyam/i;
+/** The studio's own details: its names, handles, domain and emails. */
+const STUDIO_DETAILS = String.raw`mantavyam\s*studios?\b|mantavyamstudios?\b|mantavyam\.com\b`;
+/** App IDs in the studio's namespace. */
+const STUDIO_APP_IDS = String.raw`\bcom\.mantavyam\.`;
+
+/** GitHub accounts that own the com.mantavyam.* app ID namespace. */
+export const APP_ID_OWNERS = new Set([TEMPLATE_OWNER, "mantavyam"]);
+
+/**
+ * Matches the studio's details in text; `bun run identity:check` searches
+ * tracked files with it. App IDs count too, unless `owner` (the repository's
+ * GitHub owner) owns that namespace.
+ */
+export function studioMark(owner = ""): RegExp {
+  return new RegExp(
+    APP_ID_OWNERS.has(owner.toLowerCase())
+      ? STUDIO_DETAILS
+      : `${STUDIO_DETAILS}|${STUDIO_APP_IDS}`,
+    "i"
+  );
+}
 
 /** The template's copyright line, kept in every copy as MIT requires. */
 export const TEMPLATE_COPYRIGHT = "Copyright (c) 2026 Mantavyam Studios";

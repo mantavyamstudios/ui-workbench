@@ -19,7 +19,7 @@ import {
   renderConfig,
   resolveIdentity,
 } from "./config.mts";
-import { STUDIO_MARK, TEMPLATE_COPYRIGHT, TEMPLATE_OWNER } from "./studio.mts";
+import { studioMark, TEMPLATE_COPYRIGHT, TEMPLATE_OWNER } from "./studio.mts";
 
 /** Files allowed to name the studio: the studio definition itself. */
 const EXEMPT_FILES = new Set(["tools/identity/studio.mts"]);
@@ -36,7 +36,8 @@ function trackedFiles(): string[] {
   return result.stdout.toString().split("\0").filter(Boolean);
 }
 
-function studioMarks(): string[] {
+function studioMarks(owner: string): string[] {
+  const mark = studioMark(owner);
   const hits: string[] = [];
   for (const file of trackedFiles()) {
     if (EXEMPT_FILES.has(file)) {
@@ -52,11 +53,11 @@ function studioMarks(): string[] {
     } catch {
       continue;
     }
-    if (!STUDIO_MARK.test(text)) {
+    if (!mark.test(text)) {
       continue;
     }
     for (const [i, line] of text.split("\n").entries()) {
-      if (STUDIO_MARK.test(line) && !EXEMPT_LINE.test(line.trim())) {
+      if (mark.test(line) && !EXEMPT_LINE.test(line.trim())) {
         hits.push(`${file}:${i + 1}: ${line.trim().slice(0, 120)}`);
       }
     }
@@ -92,7 +93,7 @@ export function checkIdentity(options: { deploy?: boolean } = {}): string[] {
   }
 
   if (resolved.mode === "own") {
-    const marks = studioMarks();
+    const marks = studioMarks(resolved.remote?.owner ?? "");
     if (marks.length) {
       errors.push(
         `The template owner's details are still in ${marks.length} place(s). Replace them with your own (\`bun run setup\` handles the generated ones):\n      ${marks.slice(0, 20).join("\n      ")}${marks.length > 20 ? "\n      …" : ""}`
