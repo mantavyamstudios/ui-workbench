@@ -1,0 +1,19 @@
+{
+  "name": "runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Flutter web preview runtime for the flows catalogue",
+  "scripts": {
+    "pub:get": "flutter pub get",
+    "preanalyze": "bun ../../tools/sync.mts --quiet",
+    "analyze": "flutter analyze --no-fatal-warnings --no-fatal-infos",
+    "pretest": "bun ../../tools/sync.mts --quiet",
+    "test": "flutter test",
+    "test:web": "flutter test --platform chrome",
+    "prebuild:embed": "bun ../../tools/sync.mts --quiet",
+    "build:embed": "flutter build web --release -t lib/main_embed.dart --base-href=/runtime/ -o build/embed",
+    "sync:embed": "rm -rf ../www/public/runtime && cp -R build/embed ../www/public/runtime",
+    "posters": "bun tool/capture-posters.mts",
+    "check:layout": "bun tool/check-flow-layout.mts"
+  }
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Mantavyam Studios -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Install the tools · Enterprise UI Playground guide</title><meta name="theme-color" content="#002FA7"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300&family=JetBrains+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="assets/docs.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="bar"><div class="in"><div class="g"><a class="brand" href="index.html"><i aria-hidden="true"></i>Enterprise UI Playground<span>Guide</span></a></div><nav class="g r" aria-label="Guide"><a href="create-a-flow.html">Flows</a><a href="troubleshooting.html">Fixes</a><a href="commands.html">Commands</a></nav></div></header><main id="main"><section class="cover sub"><canvas class="field" aria-hidden="true"></canvas><div class="wrap in"><p class="kicker">Start · Guide 01</p><h1><span class="num">01</span>Install the tools</h1><p class="lede">Install these once per computer. Every later step assumes they work, so check each one before moving on.</p><div class="meta"><span><b>20 min</b> read</span><span><b>4</b> sections</span><span><a href="index.html">All guides</a></span></div></div></section><div class="wrap doc"><aside class="toc" aria-label="On this page"><span class="lbl">On this page</span><ol><li><a href="#what">What you need</a></li><li><a href="#install">Install them</a></li><li><a href="#phone">Set up a phone emulator</a></li><li><a href="#check">Check everything</a></li></ol></aside><article class="body"><section id="what"><h2><span class="n">01</span>What you need</h2>
+<p>Required tools are marked <strong>Required</strong>. The others are needed later, for running on a phone or for publishing.</p>
+<div class="tbl"><table><thead><tr><th>Tool</th><th>Version</th><th>Used for</th><th></th></tr></thead><tbody><tr><td><a href='https://bun.sh'>Bun</a></td><td>1.4.5+</td><td>Every <code>bun run</code> command, installs, git hooks</td><td>Required</td></tr><tr><td><a href='https://docs.flutter.dev/get-started/install'>Flutter</a></td><td>3.50.1+ (stable)</td><td>Building and running flows</td><td>Required</td></tr><tr><td><a href='https://nodejs.org'>Node.js</a></td><td>26+</td><td>The Next.js website and Cloudflare's <code>wrangler</code></td><td>Required</td></tr><tr><td><a href='https://git-scm.com'>Git</a></td><td>any</td><td>Saving and sharing your work</td><td>Required</td></tr><tr><td><a href='https://cli.github.com'>GitHub CLI</a> (<code>gh</code>)</td><td>any</td><td>Storing deploy secrets in your repository</td><td>For deploying</td></tr><tr><td>Google Chrome or Edge</td><td>any</td><td>Flutter web tests, gallery images, Mobbin browsing</td><td>Recommended</td></tr><tr><td>Android Studio or Xcode</td><td>current</td><td>A phone emulator or simulator with hot reload</td><td>Recommended</td></tr><tr><td>A code editor</td><td>any</td><td>VS Code with the Flutter extension works well</td><td>Recommended</td></tr><tr><td><a href='https://github.com/signup'>GitHub account</a></td><td>free</td><td>Your copy of the template</td><td>Required</td></tr><tr><td><a href='https://dash.cloudflare.com/sign-up'>Cloudflare account</a></td><td>free plan</td><td>Publishing the website</td><td>For deploying</td></tr></tbody></table></div>
+<div class="note"><b class="h">Tested on macOS</b><p>The tools run on macOS, Windows and Linux. The iOS Simulator needs a Mac; on Windows and Linux, use the Android emulator.</p></div>
+</section><section id="install"><h2><span class="n">02</span>Install them</h2>
+<p>Pick your system. Open a terminal (macOS: <em>Terminal</em>; Windows: <em>PowerShell</em>) and run the commands one by one.</p>
+<div class="os" role="tablist"><button type="button" role="tab" data-os="macos" aria-selected="false">macOS</button><button type="button" role="tab" data-os="windows" aria-selected="false">Windows</button><button type="button" role="tab" data-os="linux" aria-selected="false">Linux</button></div><div class="ospane" data-os="macos"><div class="term"><div class="hd"><span>macOS</span><button class="copy" type="button">Copy</button></div><pre><span class="c"># Command line tools (gives you git)</span>
+<span class="p">$ </span><span class="cmd">xcode-select --install</span>
+<span class="c"># Homebrew, if you don&#x27;t have it: https://brew.sh</span>
+<span class="p">$ </span><span class="cmd">brew install node gh</span>
+<span class="p">$ </span><span class="cmd">brew install --cask flutter</span>
+<span class="p">$ </span><span class="cmd">curl -fsSL https://bun.sh/install | bash</span></pre></div></div><div class="ospane" data-os="windows"><div class="term"><div class="hd"><span>Windows · PowerShell</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">winget install Git.Git GitHub.cli OpenJS.NodeJS</span>
+<span class="p">$ </span><span class="cmd">powershell -c &quot;irm bun.sh/install.ps1 | iex&quot;</span>
+<span class="c"># Flutter: follow https://docs.flutter.dev/get-started/install/windows</span>
+<span class="c"># then close and reopen PowerShell so the new commands are found</span></pre></div></div><div class="ospane" data-os="linux"><div class="term"><div class="hd"><span>Linux (Debian, Ubuntu)</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">sudo apt install git curl unzip</span>
+<span class="p">$ </span><span class="cmd">curl -fsSL https://bun.sh/install | bash</span>
+<span class="c"># Node.js 26 with nvm: https://github.com/nvm-sh/nvm</span>
+<span class="p">$ </span><span class="cmd">nvm install 26</span>
+<span class="p">$ </span><span class="cmd">sudo snap install flutter --classic</span>
+<span class="c"># GitHub CLI: https://github.com/cli/cli/blob/trunk/docs/install_linux.md</span></pre></div></div>
+<div class="tip"><b class="h">New terminal window</b><p>After installing, open a <strong>new</strong> terminal window. Old windows don't see newly installed commands.</p></div>
+</section><section id="phone"><h2><span class="n">03</span>Set up a phone emulator</h2>
+<p>You can skip this and use only the website, but hot reload on a phone screen is the fastest way to build.</p>
+<h3>Android (any system)</h3>
+<ol><li>Install <a href="https://developer.android.com/studio">Android Studio</a> and open it once; let it download the Android SDK.</li>
+<li>In Android Studio: <strong>More Actions → Virtual Device Manager → Create device</strong>, pick a phone (for example Pixel 9), pick the newest system image, <strong>Finish</strong>.</li>
+<li>Press ▶ next to the device to start it.</li>
+<li>Accept the Android licenses: <code>flutter doctor --android-licenses</code> (answer <kbd>y</kbd>).</li></ol>
+<h3>iOS (Mac only)</h3>
+<ol><li>Install <strong>Xcode</strong> from the App Store and open it once.</li>
+<li>Run <code>sudo xcodebuild -runFirstLaunch</code>, then <code>open -a Simulator</code>.</li>
+<li>Flutter needs CocoaPods for iOS: <code>brew install cocoapods</code>.</li></ol>
+</section><section id="check"><h2><span class="n">04</span>Check everything</h2>
+<p>Run these. Each should print a version, not "command not found".</p>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">bun --version</span>
+<span class="o">1.4.5</span>
+<span class="p">$ </span><span class="cmd">node --version</span>
+<span class="o">v26.x.x</span>
+<span class="p">$ </span><span class="cmd">git --version</span>
+<span class="p">$ </span><span class="cmd">flutter --version</span>
+<span class="o">Flutter 3.50.1 • channel stable</span>
+<span class="p">$ </span><span class="cmd">gh --version</span></pre></div>
+<p>Then let Flutter check itself:</p>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">flutter doctor</span></pre></div>
+<p>Green ticks for <strong>Flutter</strong>, <strong>Chrome</strong> and at least one of <strong>Android toolchain</strong> or <strong>Xcode</strong> are enough. Fix any red cross it explains before continuing.</p>
+<p>Finally, sign in to GitHub from the terminal (choose <em>GitHub.com → HTTPS → Login with a web browser</em>):</p>
+<div class="term"><div class="hd"><span>Terminal</span><button class="copy" type="button">Copy</button></div><pre><span class="p">$ </span><span class="cmd">gh auth login</span></pre></div>
+</section><nav class="pn" aria-label="Previous and next"><a href="index.html"><span class="l">← Guide</span><span class="t">All guides</span></a><a href="get-your-copy.html"><span class="l">Next →</span><span class="t">Create your copy</span></a></nav></article></div></main><footer class="foot"><div class="in"><div><span class=lbl>Enterprise UI Playground</span><p>A starter for building Flutter user flows that run on phones and live on your own website. This guide lives in <code>docs/</code> of your repository: open <code>docs/index.html</code> in any browser, no server needed.</p></div><nav aria-label="Start"><span class=lbl>Start</span><a href="prerequisites.html">Install the tools</a><a href="get-your-copy.html">Create your copy</a><a href="run-locally.html">Run it locally</a><a href="create-a-flow.html">Create a flow</a></nav><nav aria-label="Reference"><span class=lbl>Reference</span><a href="commands.html">Commands</a><a href="flow-files.html">Flow files</a><a href="platforms.html">Platforms</a><a href="troubleshooting.html">Troubleshooting</a></nav></div><div class=base><span>Guide</span><span>Flutter · Bun · Cloudflare</span></div></footer><script src="assets/docs.js" defer></script></body></html>

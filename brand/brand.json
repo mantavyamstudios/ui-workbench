@@ -1,0 +1,12 @@
+{
+  "name": "Enterprise UI Playground",
+  "direction": "Slot tile",
+  "palette": {
+    "ink": "#1d2433",
+    "paper": "#f3f4f7",
+    "accent": "#e0533d",
+    "neutral": "#8a90a0",
+    "tint": "#e3e6ee"
+  },
+  "fonts": ["Bricolage Grotesque"]
+}

@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mantavyam Studios
+#
+# Publishes the step-by-step guide (docs/) to GitHub Pages:
+# https://<owner>.github.io/<repo>/
+#
+# Runs on pushes to main that change docs/. Turn it on once per repository:
+# Settings → Pages → Build and deployment → Source: GitHub Actions.
+# Until then, the run skips with a notice.
+name: guide
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/guide.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - name: GitHub Pages enabled?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source="$(gh api "repos/${{ github.repository }}/pages" --jq .build_type 2>/dev/null || true)"
+          if [ "$source" = "workflow" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Guide not published: turn on GitHub Pages with Source 'GitHub Actions' (Settings → Pages) to publish docs/."
+          fi
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v5
+      - name: Summary
+        run: echo "Guide published at ${{ steps.deployment.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"

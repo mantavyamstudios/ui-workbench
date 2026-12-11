@@ -1,0 +1,59 @@
+{
+  "name": "Enterprise UI Playground",
+  "title": "Slot tile",
+  "idea": "One tile with two screens and the channel between them carved out of it.",
+  "grid": 48,
+  "mark": [
+    {
+      "shape": "rect",
+      "x": 2,
+      "y": 2,
+      "w": 44,
+      "h": 44,
+      "r": 10
+    },
+    {
+      "op": "cut",
+      "shape": "rect",
+      "x": 9,
+      "y": 8,
+      "w": 12,
+      "h": 22,
+      "r": 2
+    },
+    {
+      "op": "cut",
+      "shape": "rect",
+      "x": 27,
+      "y": 18,
+      "w": 12,
+      "h": 22,
+      "r": 2
+    },
+    {
+      "op": "cut",
+      "shape": "rect",
+      "x": 20,
+      "y": 20,
+      "w": 8,
+      "h": 5
+    }
+  ],
+  "wordmark": {
+    "text": "Enterprise UI Playground",
+    "font": "Bricolage Grotesque",
+    "weight": 700,
+    "tracking": -20
+  },
+  "lockup": {
+    "mark_scale": 1.7,
+    "gap": 0.7
+  },
+  "palette": {
+    "ink": "#1d2433",
+    "paper": "#f3f4f7",
+    "accent": "#e0533d",
+    "neutral": "#8a90a0",
+    "tint": "#e3e6ee"
+  }
+}

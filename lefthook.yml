@@ -1,0 +1,37 @@
+# Git hooks, installed by `bun install`. Skip once with `git commit --no-verify`
+# (CI runs the same checks, so problems still surface there).
+
+pre-commit:
+  jobs:
+    # Sync flows and identity, stage what sync changed, check both.
+    - name: sync and check
+      run: bun tools/hooks/pre-commit.mts
+    - name: format dart
+      run: dart format {staged_files}
+      glob: "apps/runtime/**/*.dart"
+      exclude:
+        - "**/*.g.dart"
+      stage_fixed: true
+    - name: format web
+      run: bun x ultracite fix {staged_files} || true
+      glob:
+        - "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+        - "*.{json,jsonc,css,html,md,mdx,yaml,yml}"
+      exclude:
+        - "site.config.yaml"
+        - "LICENSE.md"
+        - "apps/runtime/lib/flows/**/*.yaml"
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: identity
+      run: bun tools/identity/check.mts
+    - name: flows
+      run: bun tools/flows/sync.mts --check
+    - name: flutter analyze
+      run: bun run analyze
+    - name: flutter test
+      run: bun run test
+    - name: types
+      run: bun run check-types

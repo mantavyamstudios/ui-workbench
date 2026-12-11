@@ -1,0 +1,20 @@
+# Cloudflare redirects (static export has no `redirects()`).
+# Each rule is listed with and without a trailing slash: rules match exactly.
+# https://developers.cloudflare.com/workers/static-assets/redirects/
+#
+# Hand-written rules go here. `bun run flows:sync` copies this file to
+# public/_redirects and adds one rule per flow category and per flow alias.
+
+/contact /docs/contact 301
+/contact/ /docs/contact 301
+/support /docs/contact 301
+/support/ /docs/contact 301
+/docs/community /docs/contact 301
+/docs/community/ /docs/contact 301
+/privacy /legal/privacy 301
+/privacy/ /legal/privacy 301
+/terms /legal/terms 301
+/terms/ /legal/terms 301
+
+# Browsers ask for /favicon.ico on their own; the icon is the owner's GitHub avatar.
+/favicon.ico /brand/avatar-32.jpg 302
