@@ -14,7 +14,7 @@ You only work in Flutter. The website (Next.js), its flow pages, navigation, cou
 
 New here as a learner? Read [ASSIGNMENT.md](./ASSIGNMENT.md) for what to build and when a flow counts as done.
 
-**Step-by-step guide:** open [`docs/index.html`](./docs/index.html) in your browser (no server needed). It walks through installing the tools, creating your copy, running everything locally, building, editing and deleting flows, the checks, publishing and troubleshooting, with screenshots.
+**Step-by-step guide:** open [`docs/index.html`](./docs/index.html) in your browser (no server needed), or turn on GitHub Pages (Settings → Pages → Source: GitHub Actions) and `.github/workflows/guide.yml` publishes it at `https://<owner>.github.io/<repo>/` on every push to `main` that changes `docs/`. It walks through installing the tools, creating your copy, running everything locally, building, editing and deleting flows, the checks, publishing and troubleshooting, with screenshots.
 
 ## Contents
 
@@ -244,7 +244,7 @@ Only `pubspec.yaml` is committed; the commit hook stages it when it changes. Eve
 
 `bun run flow:new` asks where your design comes from:
 
-- **Browse Mobbin**: opens [Mobbin](https://mobbin.com/explore/mobile/flows) in a browser window you can see, lists its categories (including the hidden ones behind "See more"), then the flows in the category you pick, then each app's version of that flow. Your pick opens in your browser, and its category, flow name, description and link are filled in. Log in in that window if Mobbin asks; the login is remembered in `.cache/mobbin-browser/`.
+- **Browse Mobbin**: opens [Mobbin](https://mobbin.com/explore/mobile/flows) in a browser window you can see, lists its categories (including the hidden ones behind "See more"), then the flows in the category you pick, then each app's version of that flow. Your pick opens in your browser, and its category, flow name, description and link are filled in. Log in in that window if Mobbin asks; the login is remembered in `.cache/mobbin-browser/`. The add-on needs a browser it can control: Chrome, Edge or Brave if installed, otherwise Playwright's Chromium or Firefox (`bunx playwright install chromium` or `firefox`); set `MOBBIN_BROWSER` to `chrome`, `edge`, `brave`, `chromium` or `firefox` to choose. Your pick still opens in your default browser.
 - **Paste a link**: any page (Pinterest, Behance, Dribbble…). If the page has a description, it is suggested as the flow's description; many design sites block this, and then you type it.
 - **No reference**: your own idea.
 
