@@ -15,7 +15,7 @@ void main() {
     await tester.pumpWidget(EmbedApp(controller: controller));
     expect(
       find.textContaining(
-        flowCategories.isEmpty ? 'No flows yet' : 'Unknown flow',
+        flowCategories.isEmpty ? 'No flows yet' : 'not in this Flutter build',
       ),
       findsOneWidget,
     );

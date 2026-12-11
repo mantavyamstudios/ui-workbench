@@ -11,6 +11,8 @@
  */
 export interface ReferencePick {
   app?: string;
+  /** One-sentence description taken from the reference page, if it has one (the user can edit it). */
+  description?: string;
   /** Category name the source suggests (the user can change it). */
   category?: string;
   source: string;

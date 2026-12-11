@@ -198,7 +198,9 @@ class _NoFlow extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = flowCategories.isEmpty
         ? 'No flows yet.\nRun `bun run flow:new` to add the first one.'
-        : 'Unknown flow: $flowSlug/$subFlowSlug';
+        : '"$flowSlug/$subFlowSlug" is not in this Flutter build yet.\n\n'
+              '`bun run dev` rebuilds it when flows change (about 30 s), '
+              'or run `bun run build:embed`.';
     return Scaffold(
       body: Center(
         child: Padding(

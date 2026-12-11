@@ -23,9 +23,11 @@ import { ROOT } from "../../../lib/paths.mts";
 import type { ReferencePick, ReferenceSource } from "../../types.mts";
 import { openBrowser } from "./browser.mts";
 import {
+  cleanDescription,
   EXPLORE_URL,
   flowUrl,
   readCategories,
+  readDescription,
   readExamples,
   SEE_MORE,
 } from "./selectors.mts";
@@ -67,6 +69,19 @@ async function loadCategories(page: Page): Promise<MobbinCategory[]> {
   await page.waitForTimeout(1500);
   await expandAll(page);
   return await page.evaluate(readCategories);
+}
+
+/** The chosen app's flow description, or undefined if the page has none. */
+async function readExampleDescription(
+  page: Page,
+  url: string
+): Promise<string | undefined> {
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    return cleanDescription(await page.evaluate(readDescription)) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 async function loadExamples(
@@ -199,10 +214,12 @@ const mobbin: ReferenceSource = {
             })
           )
         ];
+      const description = await readExampleDescription(page, example.url);
       openInDefaultBrowser(example.url);
       log.info(`Opened ${example.app}'s "${example.title}" in your browser.`);
       return {
         url: example.url,
+        description,
         source: "Mobbin",
         app: example.app,
         category: category.title,

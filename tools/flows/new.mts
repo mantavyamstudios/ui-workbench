@@ -14,11 +14,12 @@ import path from "node:path";
  * Creates apps/runtime/lib/flows/<category>/<flow>/ with flow.yaml, flow.dart
  * and screens/details_screen.dart (plus category.yaml for a new category).
  */
-import { intro, log, note, outro, select, text } from "@clack/prompts";
+import { intro, log, note, outro, select, spinner, text } from "@clack/prompts";
 
 import { answer, fail, flag, interactive } from "../lib/cli.mts";
 import { folderFromSlug, nameProblem, slugify } from "../lib/naming.mts";
 import { FLOWS_DIR, rel } from "../lib/paths.mts";
+import { fetchDescription, tidyDescription } from "../references/describe.mts";
 import { loadReferenceSources } from "../references/index.mts";
 import type { ReferencePick } from "../references/types.mts";
 import { scanFlows } from "./scan.mts";
@@ -41,6 +42,9 @@ async function chooseReference(): Promise<ReferencePick | null> {
       url: given,
       source: flag("source") ?? sourceFromUrl(given),
       app: flag("app"),
+      description: flag("description")
+        ? undefined
+        : await fetchDescription(given),
     };
   }
   if (!interactive()) {
@@ -68,7 +72,7 @@ async function chooseReference(): Promise<ReferencePick | null> {
   if (source) {
     const picked = await source.pick();
     if (picked) {
-      return picked;
+      return { ...picked, description: tidyDescription(picked.description) };
     }
     log.warn(`${source.label} didn't return a design. Paste its link instead.`);
   }
@@ -82,7 +86,15 @@ async function chooseReference(): Promise<ReferencePick | null> {
           : "Paste a full link starting with https://",
     })
   ).trim();
-  return { url, source: sourceFromUrl(url) };
+  const spin = spinner();
+  spin.start("Reading the page's description");
+  const description = await fetchDescription(url);
+  spin.stop(
+    description
+      ? "Found a description on the page."
+      : "The page has no readable description: you'll type one."
+  );
+  return { url, source: sourceFromUrl(url), description };
 }
 
 /** `https://www.behance.net/…` → `Behance`. */
@@ -171,13 +183,13 @@ async function chooseCategory(
       },
     })
   ).trim();
-  const blurb = answer(
-    await text({
-      message: "One line about the category (shown on /flows)",
-      placeholder: "Sign-in, profile and account settings.",
-      validate: required("A line about the category"),
-    })
-  ).trim();
+  const blurb =
+    answer(
+      await text({
+        message: "One line about the category (shown on /flows; Enter to skip)",
+        placeholder: "Sign-in, profile and account settings.",
+      })
+    )?.trim() ?? "";
   return { folder: folderFromSlug(slugify(title)), title, blurb };
 }
 
@@ -223,17 +235,23 @@ async function main() {
     fail('Pass --name "<flow name>".');
   }
 
+  // From the reference page when it has one (the user can edit it);
+  // otherwise typed, and always required.
   let description = flag("description");
   if (!description && interactive()) {
     description = answer(
       await text({
-        message: "One sentence about what the flow does",
+        message: pick?.description
+          ? "What the flow does (from the reference page: Enter to keep, or edit)"
+          : "One sentence about what the flow does",
         placeholder:
           "Sign in with email and password, with a forgotten-password link.",
+        initialValue: pick?.description ?? "",
         validate: required("A description"),
       })
     ).trim();
   }
+  description ||= pick?.description;
   if (!description) {
     fail('Pass --description "<one sentence>".');
   }

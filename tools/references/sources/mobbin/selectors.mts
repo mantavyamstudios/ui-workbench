@@ -60,6 +60,28 @@ export function readCategories(): MobbinCategory[] {
   return categories.filter((c) => c.title && c.flows.length > 0);
 }
 
+/**
+ * Runs in the page of one app's flow (/explore/flows/<id>): its description,
+ * e.g. "The user edits their profile, … Discover this On iOS flow and other
+ * Editing Profile user flows on Mobbin." The marketing sentence is removed
+ * by cleanDescription.
+ */
+export function readDescription(): string {
+  return (
+    document
+      .querySelector('meta[property="og:description"]')
+      ?.getAttribute("content") ??
+    document
+      .querySelector('meta[name="description"]')
+      ?.getAttribute("content") ??
+    ""
+  );
+}
+
+/** Drops Mobbin's own "Discover this … on Mobbin." sentence. */
+export const cleanDescription = (text: string) =>
+  text.replace(/\s*Discover this[\s\S]*$/i, "").trim();
+
 /** Runs in the page: each app's version of the flow. */
 export function readExamples(): MobbinExample[] {
   const examples: MobbinExample[] = [];

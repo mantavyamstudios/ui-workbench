@@ -146,6 +146,8 @@ cd apps/runtime && flutter run   # on a phone or emulator, with hot reload
 bun run dev                      # the website at http://localhost:3000
 ```
 
+`bun run dev` rebuilds the Flutter part of the site whenever your Dart code differs from its last build (about 30 s), including at start. If a flow page says the flow "is not in this Flutter build yet", wait for `Embed rebuilt` in the terminal and reload, or run `bun run build:embed`.
+
 Build your screens, then set `draft: false` in the flow's `flow.yaml` and commit. Pushing to `main` deploys it.
 
 ### 5. Deploy
@@ -240,8 +242,8 @@ Only `pubspec.yaml` is committed; the commit hook stages it when it changes. Eve
 
 `bun run flow:new` asks where your design comes from:
 
-- **Browse Mobbin**: opens [Mobbin](https://mobbin.com/explore/mobile/flows) in a browser window you can see, lists its categories (including the hidden ones behind "See more"), then the flows in the category you pick, then each app's version of that flow. Your pick opens in your browser, and its category, flow name and link are filled in. Log in in that window if Mobbin asks; the login is remembered in `.cache/mobbin-browser/`.
-- **Paste a link**: any page (Pinterest, Behance, Dribbble…).
+- **Browse Mobbin**: opens [Mobbin](https://mobbin.com/explore/mobile/flows) in a browser window you can see, lists its categories (including the hidden ones behind "See more"), then the flows in the category you pick, then each app's version of that flow. Your pick opens in your browser, and its category, flow name, description and link are filled in. Log in in that window if Mobbin asks; the login is remembered in `.cache/mobbin-browser/`.
+- **Paste a link**: any page (Pinterest, Behance, Dribbble…). If the page has a description, it is suggested as the flow's description; many design sites block this, and then you type it.
 - **No reference**: your own idea.
 
 Mobbin support is an optional add-on in `tools/references/sources/mobbin/`. Use Mobbin within its terms of service. If Mobbin changes its pages, `bun run ref:check mobbin` shows which step broke (fix it in `selectors.mts`), and `flow:new` falls back to "Paste a link" meanwhile. To remove it, delete the folder. Another source is a folder with an `index.mts` that exports a `ReferenceSource` (`tools/references/types.mts`).
