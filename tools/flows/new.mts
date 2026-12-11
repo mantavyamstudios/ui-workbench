@@ -140,51 +140,68 @@ async function chooseCategory(
     fail('Pass --category "<name>" (an existing category or a new one).');
   }
 
-  // The reference's own category (e.g. Mobbin's) comes first and is
-  // selected; existing categories and a new name are the alternatives.
+  // Step 1: the reference's own category (e.g. Mobbin's, from this run's
+  // live read) is offered and selected, next to "Choose an existing
+  // category" and "Add a new category". Step 2 lists existing categories
+  // only when asked for, ending with "Add a new category" again.
   const suggestion = suggested ? byName(suggested) : undefined;
   const from = source ? `from ${source}` : "from your reference";
+  const others = existing.filter((c) => c !== suggestion);
   let title = "";
-  if (existing.length > 0 || suggested) {
-    const options = [
-      ...(suggested && !suggestion
-        ? [{ value: "__suggested", label: suggested, hint: `new · ${from}` }]
-        : []),
-      ...existing
-        .map((c) => ({
-          value: c.folder,
-          label: c.title,
-          hint:
-            c === suggestion
-              ? `${from} · ${c.flows.length} flow(s)`
-              : `existing · ${c.flows.length} flow(s)`,
-        }))
-        .toSorted(
-          (a, b) =>
-            Number(b.value === suggestion?.folder) -
-            Number(a.value === suggestion?.folder)
-        ),
-      { value: "__new", label: "Add a new category…" },
-    ];
-    const choice = answer(
+  let choice = existing.length > 0 || suggested ? "" : "__new";
+  if (!choice) {
+    choice = answer(
       await select({
-        message: suggested ? `Category (${from}: ${suggested})` : "Category",
-        initialValue:
-          suggestion?.folder ??
-          (suggested ? "__suggested" : existing[0]?.folder),
-        options,
+        message: "Category",
+        initialValue: suggested ? "__suggested" : "__existing",
+        options: [
+          ...(suggested
+            ? [
+                {
+                  value: "__suggested",
+                  label: suggestion?.title ?? suggested,
+                  hint: suggestion ? `existing · ${from}` : `new · ${from}`,
+                },
+              ]
+            : []),
+          ...(others.length > 0
+            ? [
+                {
+                  value: "__existing",
+                  label: "Choose an existing category…",
+                  hint: `${others.length} in this project`,
+                },
+              ]
+            : []),
+          { value: "__new", label: "Add a new category…" },
+        ],
       })
     );
-    if (choice === "__suggested" && suggested) {
-      const problem = nameProblem(suggested);
-      if (!problem) {
-        title = suggested;
-      }
-    } else if (choice !== "__new") {
-      const match = existing.find((c) => c.folder === choice);
-      if (match) {
-        return { folder: match.folder, title: match.title };
-      }
+  }
+  if (choice === "__suggested" && suggestion) {
+    return { folder: suggestion.folder, title: suggestion.title };
+  }
+  if (choice === "__suggested" && suggested && !nameProblem(suggested)) {
+    title = suggested;
+  }
+  if (choice === "__existing") {
+    const picked = answer(
+      await select({
+        message: "Existing category",
+        maxItems: 12,
+        options: [
+          ...others.map((c) => ({
+            value: c.folder,
+            label: c.title,
+            hint: `${c.flows.length} flow(s)`,
+          })),
+          { value: "__new", label: "Add a new category…" },
+        ],
+      })
+    );
+    const match = existing.find((c) => c.folder === picked);
+    if (match) {
+      return { folder: match.folder, title: match.title };
     }
   }
   if (!title) {
