@@ -22,6 +22,7 @@ import { answer, hasFlag } from "../../../lib/cli.mts";
 import { ROOT } from "../../../lib/paths.mts";
 import type { ReferencePick, ReferenceSource } from "../../types.mts";
 import { openBrowser } from "./browser.mts";
+import type { MobbinWindow } from "./browser.mts";
 import {
   cleanDescription,
   EXPLORE_URL,
@@ -60,11 +61,9 @@ async function expandAll(page: Page) {
   }
 }
 
-async function loadCategories(page: Page): Promise<MobbinCategory[]> {
-  await page.goto(EXPLORE_URL, {
-    waitUntil: "domcontentloaded",
-    timeout: 60_000,
-  });
+async function loadCategories(win: MobbinWindow): Promise<MobbinCategory[]> {
+  await win.show(EXPLORE_URL);
+  const { page } = win;
   await page.waitForSelector("h2", { timeout: 20_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   await expandAll(page);
@@ -73,25 +72,25 @@ async function loadCategories(page: Page): Promise<MobbinCategory[]> {
 
 /** The chosen app's flow description, or undefined if the page has none. */
 async function readExampleDescription(
-  page: Page,
+  win: MobbinWindow,
   url: string
 ): Promise<string | undefined> {
   try {
-    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
-    return cleanDescription(await page.evaluate(readDescription)) || undefined;
+    await win.show(url);
+    return (
+      cleanDescription(await win.page.evaluate(readDescription)) || undefined
+    );
   } catch {
     return undefined;
   }
 }
 
 async function loadExamples(
-  page: Page,
+  win: MobbinWindow,
   slug: string
 ): Promise<MobbinExample[]> {
-  await page.goto(flowUrl(slug), {
-    waitUntil: "domcontentloaded",
-    timeout: 60_000,
-  });
+  await win.show(flowUrl(slug));
+  const { page } = win;
   await page
     .waitForSelector('h2 a[href^="/explore/flows/"]', { timeout: 20_000 })
     .catch(() => {});
@@ -121,19 +120,18 @@ const mobbin: ReferenceSource = {
 
   async pick(): Promise<ReferencePick | null> {
     const spin = spinner();
-    spin.start("Opening Mobbin in a browser window");
-    let context;
-    try {
-      context = await openBrowser();
-    } catch (error) {
-      spin.stop((error as Error).message);
-      return null;
-    }
-    const page = context.pages()[0] ?? (await context.newPage());
+    // The window opens only when a page has to be read, directly on that
+    // page (categories come from a cache for a day).
+    let window: MobbinWindow | undefined;
+    const browse = async (url: string) => {
+      window ??= await openBrowser(url);
+      return window;
+    };
     try {
       let categories = cached();
       if (!categories) {
-        categories = await loadCategories(page);
+        spin.start("Opening Mobbin in a browser window");
+        categories = await loadCategories(await browse(EXPLORE_URL));
         if (categories.length === 0) {
           spin.stop("No categories found yet");
           const retry = answer(
@@ -145,7 +143,7 @@ const mobbin: ReferenceSource = {
           );
           if (retry) {
             spin.start("Reading Mobbin's categories");
-            categories = await loadCategories(page);
+            categories = await loadCategories(await browse(EXPLORE_URL));
           }
         }
         if (categories.length === 0) {
@@ -154,10 +152,10 @@ const mobbin: ReferenceSource = {
         }
         mkdirSync(path.dirname(CACHE), { recursive: true });
         writeFileSync(CACHE, JSON.stringify({ at: Date.now(), categories }));
+        spin.stop(
+          `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows`
+        );
       }
-      spin.stop(
-        `${categories.length} categories, ${categories.reduce((n, c) => n + c.flows.length, 0)} flows`
-      );
 
       const category =
         categories[
@@ -187,8 +185,11 @@ const mobbin: ReferenceSource = {
           )
         ];
 
-      spin.start(`Loading apps for "${flow.title}"`);
-      const examples = await loadExamples(page, flow.slug);
+      spin.start(`Opening "${flow.title}" on Mobbin`);
+      const examples = await loadExamples(
+        await browse(flowUrl(flow.slug)),
+        flow.slug
+      );
       if (examples.length === 0) {
         spin.stop("No apps found on that page");
         log.warn(`${LAYOUT_CHANGED} Using the flow's page as the reference.`);
@@ -214,7 +215,10 @@ const mobbin: ReferenceSource = {
             })
           )
         ];
-      const description = await readExampleDescription(page, example.url);
+      const description = await readExampleDescription(
+        await browse(example.url),
+        example.url
+      );
       openInDefaultBrowser(example.url);
       log.info(`Opened ${example.app}'s "${example.title}" in your browser.`);
       return {
@@ -231,22 +235,21 @@ const mobbin: ReferenceSource = {
       );
       return null;
     } finally {
-      await context.close().catch(() => {});
+      await window?.close();
     }
   },
 
   async selfCheck(): Promise<string> {
-    const context = await openBrowser();
-    const page = context.pages()[0] ?? (await context.newPage());
+    const win = await openBrowser(EXPLORE_URL);
     try {
-      const categories = await loadCategories(page);
+      const categories = await loadCategories(win);
       if (categories.length === 0) {
         throw new Error(
           `Step 1 (categories on ${EXPLORE_URL}): nothing found. Check readCategories in selectors.mts.`
         );
       }
       const flow = categories[0].flows[0];
-      const examples = await loadExamples(page, flow.slug);
+      const examples = await loadExamples(win, flow.slug);
       if (examples.length === 0) {
         throw new Error(
           `Step 2 (apps on ${flowUrl(flow.slug)}): nothing found. Check readExamples in selectors.mts, or log in.`
@@ -257,7 +260,7 @@ const mobbin: ReferenceSource = {
         .map((e) => e.app)
         .join(", ")}.`;
     } finally {
-      await context.close().catch(() => {});
+      await win.close();
     }
   },
 };
